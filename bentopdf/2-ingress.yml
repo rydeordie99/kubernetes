@@ -1,0 +1,17 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+    name: bentopdf
+spec:
+    entryPoints:
+        - websecure
+    routes:
+        - kind: Rule
+          match: Host(`pdf.${K3S_DOMAIN_NAME}`)
+          services:
+              - name: bentopdf
+                port: 8080
+          middlewares:
+              - name: security
+    tls:
+        certResolver: default

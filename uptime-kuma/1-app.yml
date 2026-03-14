@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: uptime-kuma
+spec:
+    ports:
+        - port: 3001
+          name: first
+    selector:
+        app: uptime-kuma
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: uptime-kuma
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: uptime-kuma
+    template:
+        metadata:
+            labels:
+                app: uptime-kuma
+        spec:
+            containers:
+                - name: uptime-kuma
+                  image: louislam/uptime-kuma:2.0.2
+                  env:
+                      - name: "TZ"
+                        value: ${K3S_TZ}
+                  volumeMounts:
+                      - name: config
+                        mountPath: /app/data
+            volumes:
+                - name: config
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/uptime-kuma
+                      type: Directory

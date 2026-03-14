@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: bentopdf
+spec:
+    ports:
+        - port: 8080
+          name: first
+    selector:
+        app: bentopdf
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: bentopdf
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: bentopdf
+    template:
+        metadata:
+            labels:
+                app: bentopdf
+        spec:
+            containers:
+                - name: bentopdf
+                  image: bentopdfteam/bentopdf:2.3.1
+                  env:
+                      - name: PUID
+                        value: ${PUID}
+                      - name: PGID
+                        value: ${PGID}

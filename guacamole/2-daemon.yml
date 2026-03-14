@@ -1,0 +1,46 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+    name: guacamole-daemon
+spec:
+    ports:
+        - name: guacamole-daemon
+          protocol: TCP
+          port: 4822
+    selector:
+        app: guacamole-daemon
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: guacamole-daemon
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: guacamole-daemon
+    template:
+        metadata:
+            labels:
+                app: guacamole-daemon
+        spec:
+            containers:
+                - name: guacamole-daemon
+                  image: guacamole/guacd:1.5.5
+                  readinessProbe:
+                      tcpSocket:
+                          port: 4822
+                      initialDelaySeconds: 5
+                      periodSeconds: 10
+                  livenessProbe:
+                      tcpSocket:
+                          port: 4822
+                      initialDelaySeconds: 15
+                      periodSeconds: 20

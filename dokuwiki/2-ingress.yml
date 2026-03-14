@@ -1,0 +1,17 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+    name: wiki
+spec:
+    entryPoints:
+        - websecure
+    routes:
+        - kind: Rule
+          match: Host(`wiki.${K3S_DOMAIN_NAME}`)
+          services:
+              - name: wiki
+                port: 8080
+          middlewares:
+              - name: security
+    tls:
+        certResolver: default

@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: freshrss
+spec:
+    ports:
+        - port: 80
+          name: first
+    selector:
+        app: freshrss
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: freshrss
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: freshrss
+    template:
+        metadata:
+            labels:
+                app: freshrss
+        spec:
+            containers:
+                - name: freshrss
+                  image: freshrss/freshrss:1.28.0
+                  env:
+                      - name: CRON_MIN
+                        value: "*/20"
+                  volumeMounts:
+                      - name: data
+                        mountPath: /var/www/FreshRSS/data
+            volumes:
+                - name: data
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/freshrss/data
+                      type: Directory

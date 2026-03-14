@@ -1,0 +1,54 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: traefik
+    namespace: default
+    labels:
+        app: traefik
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: traefik
+    template:
+        metadata:
+            labels:
+                app: traefik
+        spec:
+            serviceAccountName: traefik-ingress-controller
+            containers:
+                - name: traefik
+                  image: traefik:v3.6.5
+                  args:
+                      - --api.insecure
+                      - --entrypoints.web.Address=:80
+                      - --entrypoints.websecure.Address=:443
+                      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+                      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+                      - --certificatesresolvers.default.acme.email=${K3S_EMAIL}
+                      - --certificatesresolvers.default.acme.storage=/etc/traefik/acme/acme.json
+                      - --certificatesresolvers.default.acme.tlschallenge=true
+                      - --providers.kubernetescrd
+                      - --providers.kubernetescrd.allowexternalnameservices=true
+                  ports:
+                      - name: web
+                        containerPort: 80
+                      - name: websecure
+                        containerPort: 443
+                      - name: admin
+                        containerPort: 8080
+                  volumeMounts:
+                      - name: config
+                        mountPath: /etc/traefik/acme
+            volumes:
+                - name: config
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/traefik
+                      type: DirectoryOrCreate

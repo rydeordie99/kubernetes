@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: vaultwarden
+spec:
+    ports:
+        - port: 80
+          name: first
+    selector:
+        app: vaultwarden
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: vaultwarden
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: vaultwarden
+    template:
+        metadata:
+            labels:
+                app: vaultwarden
+        spec:
+            containers:
+                - name: vaultwarden
+                  image: vaultwarden/server:1.35.4
+                  env:
+                      - name: DOMAIN
+                        value: https://vaultwarden.${K3S_DOMAIN_NAME}
+                      - name: SIGNUPS_ALLOWED
+                        value: "false"
+                      - name: SMTP_HOST
+                        value: mail.${K3S_DOMAIN_NAME}
+                      - name: SMTP_FROM
+                        value: no-reply@${K3S_DOMAIN_NAME}
+                      - name: SMTP_PORT
+                        value: "587"
+                      - name: SMTP_SECURITY
+                        value: starttls
+                      - name: SMTP_USERNAME
+                        value: ${K3S_SMTP_USERNAME}
+                      - name: SMTP_PASSWORD
+                        value: ${K3S_SMTP_PASSWORD}
+                      - name: DATABASE_URL
+                        value: postgresql://vaultwarden:${K3S_VAULTWARDEN_PASSWORD}@vaultwarden-db:5432/vaultwarden
+                      - name: EMERGENCY_ACCESS_ALLOWED
+                        value: "false"
+                  volumeMounts:
+                      - name: data
+                        mountPath: /data
+            volumes:
+                - name: data
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/vaultwarden/data
+                      type: Directory

@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: docuseal
+spec:
+    ports:
+        - port: 3000
+          name: first
+    selector:
+        app: docuseal
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: docuseal
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: docuseal
+    template:
+        metadata:
+            labels:
+                app: docuseal
+        spec:
+            containers:
+                - name: docuseal
+                  image: docuseal/docuseal:2.2.7
+                  env:
+                      - name: DATABASE_URL
+                        value: postgresql://docuseal:${K3S_DOCUSEAL_PASSWORD}@docuseal-db:5432/docuseal
+                  volumeMounts:
+                      - name: data
+                        mountPath: /data
+            volumes:
+                - name: data
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/docuseal/data
+                      type: Directory

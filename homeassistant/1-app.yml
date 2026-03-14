@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: homeassistant
+spec:
+    ports:
+        - port: 8123
+          name: first
+    selector:
+        app: homeassistant
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: homeassistant
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: homeassistant
+    template:
+        metadata:
+            labels:
+                app: homeassistant
+        spec:
+            containers:
+                - name: homeassistant
+                  image: homeassistant/home-assistant:2025.11.3
+                  env:
+                      - name: "TZ"
+                        value: ${K3S_TZ}
+                  volumeMounts:
+                      - name: config
+                        mountPath: /config
+            volumes:
+                - name: config
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/homeassistant
+                      type: Directory

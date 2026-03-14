@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: transmission-movie
+spec:
+    ports:
+        - port: 52421
+          name: first
+        - port: 9091
+          name: second
+    selector:
+        app: transmission-movie
+    externalTrafficPolicy: Local
+    type: LoadBalancer
+    loadBalancerIP: 10.1.0.113
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: transmission-movie
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: transmission-movie
+    template:
+        metadata:
+            labels:
+                app: transmission-movie
+        spec:
+            containers:
+                - name: transmission-movie
+                  image: linuxserver/transmission:4.0.5
+                  env:
+                      - name: PUID
+                        value: ${K3S_PUID}
+                      - name: PGID
+                        value: ${K3S_PGID}
+                      - name: TZ
+                        value: ${K3S_TZ}
+                  volumeMounts:
+                      - name: config
+                        mountPath: /config
+                      - name: data
+                        mountPath: /downloads
+            volumes:
+                - name: config
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/transmission-movie/config
+                      type: Directory
+                - name: data
+                  hostPath:
+                      path: ${K3S_MEDIA_DIR}
+                      type: Directory

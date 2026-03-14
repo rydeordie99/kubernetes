@@ -1,0 +1,3 @@
+kubectl delete service homeassistant
+kubectl delete deployment homeassistant
+kubectl delete ingressroute homeassistant

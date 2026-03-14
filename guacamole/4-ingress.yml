@@ -1,0 +1,19 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+    name: guacamole-web
+spec:
+    entryPoints:
+        - websecure
+    routes:
+        - kind: Rule
+          match: Host(`guacamole.${K3S_DOMAIN_NAME}`)
+          services:
+              - name: guacamole-web
+                port: 8080
+          middlewares:
+              - name: security
+              - name: add-guacamole
+    tls:
+        certResolver: default

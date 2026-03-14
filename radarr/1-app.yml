@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: radarr
+spec:
+    ports:
+        - port: 7878
+          name: first
+    selector:
+        app: radarr
+    externalTrafficPolicy: Local
+    type: LoadBalancer
+    loadBalancerIP: 10.1.0.111
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: radarr
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: radarr
+    template:
+        metadata:
+            labels:
+                app: radarr
+        spec:
+            containers:
+                - name: radarr
+                  image: linuxserver/radarr:version-6.0.4.10291
+                  env:
+                      - name: PUID
+                        value: ${K3S_PUID}
+                      - name: PGID
+                        value: ${K3S_PGID}
+                      - name: TZ
+                        value: ${K3S_TZ}
+                  volumeMounts:
+                      - name: config
+                        mountPath: /config
+                      - name: data
+                        mountPath: /downloads
+            volumes:
+                - name: config
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/radarr/config
+                      type: Directory
+                - name: data
+                  hostPath:
+                      path: ${K3S_MEDIA_DIR}
+                      type: Directory

@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: transmission-tv
+spec:
+    ports:
+        - port: 52411
+          name: first
+        - port: 9091
+          name: second
+    selector:
+        app: transmission-tv
+    externalTrafficPolicy: Local
+    type: LoadBalancer
+    loadBalancerIP: 10.1.0.114
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: transmission-tv
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: transmission-tv
+    template:
+        metadata:
+            labels:
+                app: transmission-tv
+        spec:
+            containers:
+                - name: transmission-tv
+                  image: linuxserver/transmission:4.0.6
+                  env:
+                      - name: PUID
+                        value: ${K3S_PUID}
+                      - name: PGID
+                        value: ${K3S_PGID}
+                      - name: TZ
+                        value: ${K3S_TZ}
+                  volumeMounts:
+                      - name: config
+                        mountPath: /config
+                      - name: data
+                        mountPath: /downloads
+            volumes:
+                - name: config
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/transmission-tv/config
+                      type: Directory
+                - name: data
+                  hostPath:
+                      path: ${K3S_MEDIA_DIR}
+                      type: Directory

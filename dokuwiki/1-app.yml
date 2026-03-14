@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: wiki
+spec:
+    ports:
+        - port: 8080
+          name: first
+    selector:
+        app: wiki
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: wiki
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: wiki
+    template:
+        metadata:
+            labels:
+                app: wiki
+        spec:
+            containers:
+                - name: wiki
+                  image: dokuwiki/dokuwiki:2025-05-14
+                  env:
+                      - name: PHP_TIMEZONE
+                        value: ${K3S_TZ}
+                  volumeMounts:
+                      - name: data
+                        mountPath: /storage
+            volumes:
+                - name: data
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/wiki/data
+                      type: Directory

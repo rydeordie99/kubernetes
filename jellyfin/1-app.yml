@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: jellyfin
+spec:
+    ports:
+        - port: 8096
+          name: first
+    selector:
+        app: jellyfin
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: jellyfin
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: jellyfin
+    template:
+        metadata:
+            labels:
+                app: jellyfin
+        spec:
+            containers:
+                - name: jellyfin
+                  image: jellyfin/jellyfin:10.11.5
+                  env:
+                      - name: JELLYFIN_CONFIG_DIR
+                        value: /config/config
+                      - name: JELLYFIN_CACHE_DIR
+                        value: /config/cache
+                  volumeMounts:
+                      - name: config
+                        mountPath: /config
+                      - name: data
+                        mountPath: /media
+            volumes:
+                - name: config
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/jellyfin/config
+                      type: Directory
+                - name: data
+                  hostPath:
+                      path: ${K3S_MEDIA_DIR}
+                      type: Directory

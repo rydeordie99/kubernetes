@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: omada
+spec:
+    ports:
+        - name: manage-https
+          port: 8043
+        - name: app-discovery
+          protocol: UDP
+          port: 27001
+        - name: discovery
+          protocol: UDP
+          port: 29810
+        - name: manager-v1
+          port: 29811
+        - name: adopt-v1
+          port: 29812
+        - name: upgrade-v1
+          port: 29813
+        - name: manager-v2
+          port: 29814
+        - name: transfer-v2
+          port: 29815
+        - name: rtty
+          port: 29816
+    selector:
+        app: omada
+    externalTrafficPolicy: Local
+    type: LoadBalancer
+    loadBalancerIP: 10.1.0.151
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: omada
+spec:
+    replicas: 1
+    revisionHistoryLimit: 1
+    strategy:
+        type: RollingUpdate
+        rollingUpdate:
+            maxSurge: 1
+            maxUnavailable: 0
+    selector:
+        matchLabels:
+            app: omada
+    template:
+        metadata:
+            labels:
+                app: omada
+        spec:
+            containers:
+                - name: omada
+                  image: mbentley/omada-controller:5.13
+                  env:
+                      - name: PUID
+                        value: ${K3S_PUID}
+                      - name: PGID
+                        value: ${K3S_PGID}
+                      - name: TZ
+                        value: ${K3S_TZ}
+                  volumeMounts:
+                      - name: config
+                        mountPath: /opt/tplink/EAPController/data
+            volumes:
+                - name: config
+                  hostPath:
+                      path: ${K3S_DATA_DIR}/omada/config
+                      type: Directory
